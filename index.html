@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Counted examples of what an LLM judge did on GPQA and GSM8K, plus a 100-question calculator.">
+  <title>What the judge did, counted out</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f6f8fa;
+      --text: #24292f;
+      --muted: #57606a;
+      --border: #d0d7de;
+      --accent: #0969da;
+      --green: #1a7f37;
+      --red: #cf222e;
+      --code: #f0f3f6;
+      --max-width: 960px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      line-height: 1.65;
+      font-size: 17px;
+    }
+    main { max-width: var(--max-width); margin: 0 auto; padding: 44px 36px 80px; }
+    h1 { font-size: clamp(1.85rem, 5vw, 2.35rem); line-height: 1.2; letter-spacing: -0.03em; margin: 0 0 12px; }
+    h2 { margin-top: 42px; margin-bottom: 12px; font-size: 1.35rem; letter-spacing: -0.02em; }
+    h3 { margin-top: 28px; margin-bottom: 8px; font-size: 1.08rem; }
+    p { margin: 14px 0; }
+    a { color: var(--accent); }
+    .subtitle { color: var(--muted); font-size: 1.05rem; margin: 0 0 28px; }
+    .lead { font-size: 1.12rem; }
+    .callout { background: var(--surface); border-left: 4px solid var(--accent); padding: 16px 18px; margin: 22px 0; border-radius: 4px; }
+    .example { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin: 22px 0; }
+    .example ol { margin: 10px 0 0; padding-left: 1.2rem; }
+    .example li { margin: 6px 0; }
+    .table-wrap { overflow-x: auto; margin: 18px 0; }
+    table { border-collapse: collapse; width: 100%; margin: 0; font-size: 0.92rem; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: var(--surface); font-weight: 650; }
+    tr:nth-child(even) td { background: #fafbfc; }
+    .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .muted { color: var(--muted); }
+    .positive { color: var(--green); font-weight: 650; }
+    .negative { color: var(--red); font-weight: 650; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; background: var(--code); padding: 0.1em 0.35em; border-radius: 4px; }
+    ul { padding-left: 1.2rem; }
+    li { margin: 8px 0; }
+    footer { margin-top: 48px; color: var(--muted); font-size: 0.92rem; }
+    .calculator { border: 1px solid var(--border); border-radius: 10px; padding: 22px; margin: 24px 0; }
+    .presets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0 0 18px; padding: 5px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+    .presets button { appearance: none; background: transparent; color: var(--text); border: 0; border-radius: 8px; padding: 10px 8px; margin: 0; cursor: pointer; font-size: 0.88rem; font-weight: 600; }
+    .presets button:hover, .presets button.active { background: #fff; color: var(--accent); }
+    .presets button.active { box-shadow: 0 1px 2px rgba(27, 31, 36, 0.12), 0 0 0 1px rgba(9, 105, 218, 0.28); }
+    .controls { display: grid; gap: 18px; }
+    .control { position: relative; }
+    .control-top { display: grid; grid-template-columns: minmax(0, 1fr) auto 6.5rem; gap: 8px 10px; align-items: start; }
+    .control-top label { margin: 0; font-size: 0.95rem; font-weight: 600; }
+    .control-top output { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+    .control input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .info-btn { appearance: none; width: 1.35rem; height: 1.35rem; padding: 0; border-radius: 999px; border: 1px solid var(--border); background: #fff; color: var(--muted); font-size: 0.72rem; font-weight: 700; font-style: italic; font-family: Georgia, "Times New Roman", serif; cursor: pointer; }
+    .info-btn[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); background: #eef5ff; }
+    .info-pop { display: none; margin: 8px 0 10px; padding: 12px 14px; background: #fff; border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; font-size: 0.88rem; line-height: 1.45; }
+    .info-pop.open { display: block; }
+    .results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .result { background: var(--surface); border-radius: 7px; padding: 14px; }
+    .result span { display: block; color: var(--muted); font-size: 0.85rem; }
+    .result strong { display: block; font-size: 1.45rem; margin-top: 4px; }
+    #plainSummary { margin-top: 14px; margin-bottom: 0; }
+    #plainSummary .headline { display: block; font-size: 1.05rem; font-weight: 700; margin-bottom: 4px; }
+    #plainSummary .detail { display: block; color: var(--muted); font-size: 0.92rem; font-weight: 400; }
+    #plainSummary.good { border-left-color: var(--green); }
+    #plainSummary.bad { border-left-color: var(--red); }
+    #plainSummary.mixed { border-left-color: #bf8700; }
+    @media (min-width: 900px) { .results { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 720px) {
+      main { padding: 28px 16px 56px; }
+      table { font-size: 0.82rem; }
+      .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .results { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+<main>
+
+  <h1>What the judge did, counted out</h1>
+  <p class="subtitle">December 2026</p>
+
+  <p class="lead">
+    One model writes an answer. A second model says keep it or throw it away.
+    The second model does not rewrite the answer. It only filters.
+  </p>
+
+  <p>
+    I ran that setup on graduate-level science questions (GPQA Diamond) and on
+    grade-school math (GSM8K). This page uses counts. I will publish more
+    details soon.
+  </p>
+
+  <h2>Imagine 100 answers</h2>
+
+  <p>
+    Round the GPQA run to 100 questions so the arithmetic is easy.
+    The first model is right on 85 and wrong on 15.
+  </p>
+
+  <div class="example">
+    <p><strong>If every answer ships</strong></p>
+    <ol>
+      <li>Users see all 100 answers.</li>
+      <li>85 of those are correct.</li>
+      <li>15 are wrong.</li>
+    </ol>
+    <p class="muted" style="margin-bottom:0;">
+      Users get 85 correct answers. Of what ships, 85% is correct.
+    </p>
+  </div>
+
+  <div class="example">
+    <p><strong>If a judge keeps most of the right ones and some of the wrong ones</strong></p>
+    <p>
+      Close to the reference-free GPQA run: it keeps about 80 of the 85
+      correct answers and about 7 of the 15 wrong ones. It blocks 5 correct
+      answers and 8 wrong ones.
+    </p>
+    <ol>
+      <li>Users see 87 answers (80 + 7).</li>
+      <li>80 of those are correct, so about 92% of what ships is right.</li>
+      <li>Users get 80 correct answers, five fewer than with no judge.</li>
+    </ol>
+    <p class="muted" style="margin-bottom:0;">
+      The pile that got through is cleaner. Users still received fewer
+      correct answers, because five good ones never arrived.
+    </p>
+  </div>
+
+  <p>
+    Two different scores:
+  </p>
+  <ul>
+    <li><strong>Correct answers users get</strong> is 80 here, versus 85 with no judge.</li>
+    <li><strong>How often a shipped answer is right</strong> is 80 / 87, about 92%, versus 85 / 100.</li>
+  </ul>
+  <p>
+    Those can move in opposite directions. That is the whole point of the
+    100-question boxes at the bottom of this page.
+  </p>
+
+  <h2>The actual GPQA run</h2>
+
+  <p>
+    178 questions, five tries each: 890 answers from <code>gpt-6-luna</code>
+    at low effort. 758 of 890 were already correct (85.2%).
+  </p>
+
+  <p>
+    A second copy of Luna then judged each answer without seeing the
+    verified solution. Three of those 890 judge replies were unusable
+    (malformed JSON). The frozen audit records all three as cases where
+    the first model was already correct.
+  </p>
+
+  <div class="table-wrap"><table>
+    <thead>
+      <tr>
+        <th></th>
+        <th>Judge kept it</th>
+        <th>Judge threw it out</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th>First model was right</th>
+        <td class="num">713</td>
+        <td class="num">42</td>
+      </tr>
+      <tr>
+        <th>First model was wrong</th>
+        <td class="num">61</td>
+        <td class="num">71</td>
+      </tr>
+    </tbody>
+  </table></div>
+
+  <p>
+    That table is the 887 usable verdicts.
+  </p>
+  <ul>
+    <li>Users got 713 correct answers when the judge returned a yes or no (713 / 887 = 80.4%). That is about <span class="negative">4.8 percentage points</span> fewer than shipping everything.</li>
+    <li>If those three blank replies also do not ship, users got 713 / 890 = 80.1%.</li>
+    <li>Of the 774 answers the judge kept, 713 were right (92.1%), about <span class="positive">7.0 percentage points</span> higher than 85.2%.</li>
+    <li>It still kept 61 of the 132 wrong answers, and it threw out 42 answers that were already right.</li>
+  </ul>
+
+  <p>
+    When I put the verified solution in the judge prompt, delivery stayed
+    near always-ship and almost every kept answer was correct
+    (757 kept-and-right out of 762 kept, on 889 usable verdicts).
+  </p>
+
+  <h2>Math homework, 500 questions</h2>
+
+  <p>
+    GSM8K is easier for this model. On 500 natural questions, shipping
+    everything already gave 484 correct answers (96.8%).
+  </p>
+  <ul>
+    <li>The judge with no reference kept 477 correct answers out of 500 (95.4%). Of the 491 it kept, 477 were right. It caught only 2 of the 16 wrong answers.</li>
+    <li>With a verified number in the prompt, and with a simple numeric check, both kept 484 / 500, and every kept answer was correct.</li>
+  </ul>
+  <p>
+    There is not much room to improve delivery when 484 of 500 are already
+    right. The 16 natural mistakes are a small pile. I also built 150
+    obviously wrong answers as a separate check; both judges rejected all
+    150. Those 150 are not mixed into the 16.
+  </p>
+
+  <h2>When the judge does not answer</h2>
+
+  <p>
+    On a frozen set of 282 GPQA answers (150 already right, 132 already
+    wrong), I asked Luna to judge again at higher reasoning effort.
+    That 282 is half-and-half on purpose. Its raw rates are not the
+    natural GPQA mix.
+  </p>
+  <p>
+    At maximum effort, 181 of 282 replies were usable (64.2%). Of the 101
+    that were not, 99 hit the 8192-token cap and 2 were malformed JSON.
+    Users got 130 correct answers out of those 282 (46.1%) if a missing
+    verdict means the answer does not ship.
+  </p>
+  <p>
+    A missing verdict is not the same as “the judge said no.” Nothing ships.
+  </p>
+
+  <h2>Try it on 100 questions</h2>
+
+  <p>
+    The boxes count 100 questions with the same delivery and precision
+    arithmetic as the GPQA comparison. <strong>No reference</strong> is
+    close to Luna without a verified answer in the prompt.
+    <strong>With reference</strong> uses the measured keep-good and
+    catch-bad rates together (about 100% and 96%). Those two rates do
+    not sit on the strictness slider at once. <strong>Flaky</strong>
+    drops usable replies to 64%, near maximum-effort on the frozen 282.
+  </p>
+  <p>
+    Move a slider or tap a preset. The four numbers are counts out of 100.
+  </p>
+
+  <div class="calculator">
+    <div class="presets" role="group" aria-label="Scenarios">
+      <button type="button" id="presetAA">No judge</button>
+      <button type="button" id="presetLuna" class="active">No reference</button>
+      <button type="button" id="presetGold">With reference</button>
+      <button type="button" id="presetMini">Strict</button>
+      <button type="button" id="presetBroken">Flaky</button>
+    </div>
+
+    <div class="controls">
+      <div class="control">
+        <div class="control-top">
+          <label for="p">First AI accuracy</label>
+          <button type="button" class="info-btn" aria-expanded="false" aria-controls="info-p" title="Details">i</button>
+          <output id="pOut">85%</output>
+        </div>
+        <div id="info-p" class="info-pop" role="note">
+          How often the main model is already right, before any judge.
+          On the confirmatory GPQA run this was about 85%.
+        </div>
+        <input id="p" type="range" min="50" max="99" value="85">
+      </div>
+      <div class="control">
+        <div class="control-top">
+          <label for="strictness">Judge strictness</label>
+          <button type="button" class="info-btn" aria-expanded="false" aria-controls="info-strictness" title="Details">i</button>
+          <output id="strictnessOut">Balanced</output>
+        </div>
+        <div id="info-strictness" class="info-pop" role="note">
+          Stricter means catching more wrong answers and also blocking more right ones.
+          <span id="strictnessDetail" style="display:block; margin-top:8px;">...</span>
+        </div>
+        <input id="strictness" type="range" min="0" max="100" value="25">
+      </div>
+      <div class="control">
+        <div class="control-top">
+          <label for="reliability">Judge reliability</label>
+          <button type="button" class="info-btn" aria-expanded="false" aria-controls="info-reliability" title="Details">i</button>
+          <output id="reliabilityOut">99%</output>
+        </div>
+        <div id="info-reliability" class="info-pop" role="note">
+          How often the judge returns a clear yes/no. Unusable replies are treated
+          as abstentions, so those answers do not ship.
+        </div>
+        <input id="reliability" type="range" min="30" max="100" value="99">
+      </div>
+    </div>
+
+    <div class="results" aria-live="polite" style="margin-top: 16px;">
+      <div class="result"><span>Correct answers users get <em>with</em> judge</span><strong id="deliveryCount">...</strong></div>
+      <div class="result"><span>Correct answers users get <em>with no</em> judge</span><strong id="baselineCount">...</strong></div>
+      <div class="result"><span>Of shipped answers, % correct</span><strong id="precision">...</strong></div>
+      <div class="result"><span>How many answers ship at all</span><strong id="coverageCount">...</strong></div>
+    </div>
+    <div id="plainSummary" class="callout" role="status"></div>
+  </div>
+
+  <script>
+    const ids = ["p", "strictness", "reliability"];
+    const presetBtns = [...document.querySelectorAll(".presets button")];
+    const infoBtns = [...document.querySelectorAll(".info-btn")];
+    let noJudgeMode = false;
+    let rateOverride = null;
+
+    function closeAllInfo() {
+      infoBtns.forEach(btn => {
+        const panel = document.getElementById(btn.getAttribute("aria-controls"));
+        btn.setAttribute("aria-expanded", "false");
+        if (panel) panel.classList.remove("open");
+      });
+    }
+
+    infoBtns.forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const panel = document.getElementById(btn.getAttribute("aria-controls"));
+        const open = btn.getAttribute("aria-expanded") === "true";
+        btn.setAttribute("aria-expanded", open ? "false" : "true");
+        if (panel) panel.classList.toggle("open", !open);
+      });
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeAllInfo();
+    });
+
+    function percent(value) { return Math.round(value * 100) + "%"; }
+    function strictnessLabel(k) {
+      if (k <= 15) return "Lenient";
+      if (k <= 45) return "Balanced";
+      if (k <= 75) return "Strict";
+      return "Very strict";
+    }
+    function ratesFromStrictness(k) {
+      const x = Number(k) / 100;
+      return { s: Math.round(100 - 47 * x), t: Math.round(35 + 34 * x) };
+    }
+    function setActivePreset(btn) {
+      presetBtns.forEach(b => b.classList.toggle("active", b === btn));
+    }
+    function clearActivePreset() {
+      presetBtns.forEach(b => b.classList.remove("active"));
+    }
+    function setControls(values, btn) {
+      noJudgeMode = !!values.noJudge;
+      rateOverride = values.rates || null;
+      document.getElementById("p").value = values.p;
+      document.getElementById("strictness").value = values.strictness;
+      document.getElementById("reliability").value = values.reliability;
+      if (btn) setActivePreset(btn);
+      calculate();
+    }
+    function calculate() {
+      const p = Number(document.getElementById("p").value) / 100;
+      const k = Number(document.getElementById("strictness").value);
+      const rel = Number(document.getElementById("reliability").value) / 100;
+      let s, t;
+      if (noJudgeMode) { s = 1; t = 0; }
+      else if (rateOverride) { s = rateOverride.s / 100; t = rateOverride.t / 100; }
+      else {
+        const rates = ratesFromStrictness(k);
+        s = rates.s / 100;
+        t = rates.t / 100;
+      }
+      const uc = rel, ui = rel;
+      document.getElementById("pOut").textContent = percent(p);
+      document.getElementById("strictnessOut").textContent = noJudgeMode ? "Off" : rateOverride ? "With reference" : strictnessLabel(k);
+      document.getElementById("reliabilityOut").textContent = percent(rel);
+      document.getElementById("strictnessDetail").textContent = noJudgeMode
+        ? "No judge: every answer ships (strictness ignored)."
+        : rateOverride
+          ? "Verified reference provided: keeps about " + percent(s) + " of correct answers and blocks about " + percent(t) + " of incorrect ones."
+          : "Approves about " + percent(s) + " of correct answers and blocks about " + percent(t) + " of incorrect ones.";
+      const delivery = p * uc * s;
+      const falseAccepts = (1 - p) * ui * (1 - t);
+      const coverage = delivery + falseAccepts;
+      const precision = coverage > 0 ? delivery / coverage : 0;
+      const baseline = p;
+      const overallU = noJudgeMode ? 1 : rel;
+      const deliveryN = Math.round(delivery * 100);
+      const baselineN = Math.round(baseline * 100);
+      const coverageN = Math.round(coverage * 100);
+      const wrongN = Math.round(falseAccepts * 100);
+      const missedN = baselineN - deliveryN;
+      const delta = deliveryN - baselineN;
+      const precPts = Math.round((precision - baseline) * 100);
+      document.getElementById("deliveryCount").textContent = deliveryN + " / 100";
+      document.getElementById("baselineCount").textContent = baselineN + " / 100";
+      document.getElementById("precision").textContent = percent(precision);
+      document.getElementById("coverageCount").textContent = coverageN + " / 100";
+      let tone = "neutral", headline, detail;
+      if (!noJudgeMode && overallU < 0.85) {
+        tone = "bad";
+        headline = "Usable verdicts are below 85%.";
+        detail = "It only returns a clear yes/no about " + percent(overallU) + " of the time. Users get " + deliveryN + " correct answers out of 100, vs " + baselineN + " if every answer ships.";
+      } else if (Math.abs(delta) <= 1 && Math.abs(precPts) <= 1) {
+        tone = "neutral";
+        headline = "Little change vs no judge.";
+        detail = "With or without a judge, users still get about " + baselineN + " correct answers out of 100.";
+      } else if (delta < -1 && precPts >= 2) {
+        tone = "mixed";
+        headline = "Accepted answers are more often correct; users get fewer of them.";
+        detail = "Accuracy among accepted answers is about " + precPts + " percentage points higher (" + percent(precision) + " vs " + percent(baseline) + "), but users lose about " + Math.abs(delta) + " correct answers out of 100" + (missedN > 0 ? " (often good answers blocked or unanswered)" : "") + ".";
+      } else if (delta < -1) {
+        tone = "bad";
+        headline = "Correct answers to users go down.";
+        detail = "Correct answers drop from " + baselineN + " to " + deliveryN + " out of 100. Only " + coverageN + " answers ship, and about " + wrongN + " of those are still wrong.";
+      } else if (delta > 1 && precPts >= 1) {
+        tone = "good";
+        headline = "Delivery and accepted-answer accuracy both improve.";
+        detail = "Users get about " + delta + " more correct answers out of 100, and accepted-answer accuracy is about " + precPts + " percentage points higher (" + percent(precision) + ").";
+      } else if (delta > 1) {
+        tone = "good";
+        headline = "More correct answers reach users.";
+        detail = "Users get about " + delta + " more correct answers out of 100 than with no judge.";
+      } else if (precPts >= 2) {
+        tone = "mixed";
+        headline = rateOverride ? "Delivery holds; accepted answers are more often correct." : "Similar delivery; accepted answers are more often correct.";
+        detail = rateOverride
+          ? "Users still get about " + deliveryN + " correct answers out of 100, while accepted-answer accuracy is about " + precPts + " percentage points higher."
+          : "Correct answers stay near " + baselineN + " / 100, but accepted-answer accuracy is about " + precPts + " percentage points higher.";
+      } else {
+        tone = "neutral";
+        headline = "Results are close.";
+        detail = "Delivery is about " + deliveryN + " / 100 vs " + baselineN + " with no judge.";
+      }
+      const box = document.getElementById("plainSummary");
+      box.className = "callout " + tone;
+      box.innerHTML = '<span class="headline">' + headline + "</span>" + '<span class="detail">' + detail + "</span>";
+    }
+    ids.forEach(id => {
+      document.getElementById(id).addEventListener("input", () => {
+        if (id === "strictness" || id === "reliability") { noJudgeMode = false; rateOverride = null; }
+        clearActivePreset();
+        calculate();
+      });
+    });
+    document.getElementById("presetAA").addEventListener("click", (e) => {
+      setControls({ p: 85, strictness: 0, reliability: 100, noJudge: true }, e.currentTarget);
+    });
+    document.getElementById("presetLuna").addEventListener("click", (e) => {
+      setControls({ p: 85, strictness: 25, reliability: 99, noJudge: false }, e.currentTarget);
+    });
+    document.getElementById("presetGold").addEventListener("click", (e) => {
+      setControls({ p: 85, strictness: 50, reliability: 100, noJudge: false, rates: { s: 100, t: 96 } }, e.currentTarget);
+    });
+    document.getElementById("presetMini").addEventListener("click", (e) => {
+      setControls({ p: 85, strictness: 100, reliability: 100, noJudge: false }, e.currentTarget);
+    });
+    document.getElementById("presetBroken").addEventListener("click", (e) => {
+      setControls({ p: 85, strictness: 20, reliability: 64, noJudge: false }, e.currentTarget);
+    });
+    calculate();
+  </script>
+
+  <footer>
+    <p>
+      December 2026. I wrote the code and this page with Cursor and GPT.
+      Counts are from the GPQA and GSM8K runs above. I will publish more details soon.
+    </p>
+  </footer>
+
+</main>
+</body>
+</html>
