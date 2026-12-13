@@ -4,8 +4,6 @@ One model writes an answer. A second model says keep it or throw it away. The se
 
 I ran that setup on GPQA Diamond (graduate-level science) and GSM8K (grade-school math). This page is the counted version. I will publish more details soon.
 
-Open [`out-of-100.html`](out-of-100.html) in a browser. There is a 100-question calculator at the bottom.
-
 ## What you will see
 
 - A rounded 100-question example: 85 already right, 15 already wrong.
