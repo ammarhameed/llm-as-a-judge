@@ -93,14 +93,24 @@
   <p class="subtitle">December 2026</p>
 
   <p class="lead">
-    One model writes an answer. A second model says keep it or throw it away.
-    The second model does not rewrite the answer. It only filters.
+    I kept hearing the same idea: if one AI answers a question, add a second AI
+    to check the first. The second one does not rewrite the answer. It only
+    says yes or no. Keep it, or throw it away.
   </p>
 
   <p>
-    I ran that setup on graduate-level science questions (GPQA Diamond) and on
-    grade-school math (GSM8K). This page uses counts. I will publish more
-    details soon.
+    At first I thought the math was simple. If the first AI is right 85% of the
+    time and the judge is right 90% of the time, maybe users get the right
+    answer about 85% × 90% of the time. That is not how it works. A judge can
+    throw away a good answer, keep a bad one, or return nothing usable at all.
+    Multiplying those two headline numbers skips all of that.
+  </p>
+
+  <p>
+    So I ran it myself on hard science questions (GPQA Diamond) and on simpler
+    math problems (GSM8K), and counted what actually reached the user. This
+    page is the short version, with counts instead of formulas. I will publish
+    more details soon.
   </p>
 
   <h2>Imagine 100 answers</h2>
@@ -469,7 +479,7 @@
     calculate();
   </script>
 
-    <h2>Sources</h2>
+  <h2>Sources</h2>
   <ul>
     <li>
       <strong>GPQA Diamond</strong>: Rein et al. (CC BY 4.0, gated on Hugging Face).
